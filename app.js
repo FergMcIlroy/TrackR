@@ -45,7 +45,7 @@
 
   function money(n) {
     const sign = n < 0 ? "-" : "";
-    return `${sign}$${Math.abs(n).toFixed(2)}`;
+    return `${sign}£${Math.abs(n).toFixed(2)}`;
   }
 
   function todayISO() {
