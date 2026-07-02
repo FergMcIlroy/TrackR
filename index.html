@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Ledger — budget tracker</title>
+<meta name="description" content="A simple, modern expense and budget tracker." />
+<meta name="theme-color" content="#121B17" />
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" href="icon-192.png" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Ledger" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F4F5F3;
+    --surface: #FFFFFF;
+    --ink: #12181A;
+    --muted: #6B7280;
+    --border: #E7E8E4;
+    --mint: #00B37E;
+    --mint-dark: #00915F;
+    --coral: #FF6B5B;
+    --gold: #F0A93C;
+    --track: #EAF2EE;
+    --shadow: 0 1px 2px rgba(18,24,26,0.04), 0 8px 24px rgba(18,24,26,0.06);
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    padding-bottom: 3rem;
+  }
+  .display { font-family: 'Manrope', sans-serif; }
+  .mono { font-family: 'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 2rem 1.25rem 1rem; }
+
+  header.app-header {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    margin-bottom: 1.75rem; gap: 1rem;
+  }
+  .brand { display: flex; align-items: center; gap: 0.6rem; }
+  .brand-mark {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: linear-gradient(145deg, var(--mint), var(--mint-dark));
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: var(--shadow);
+  }
+  .brand-mark svg { width: 18px; height: 18px; }
+  h1.title { font-size: 1.5rem; font-weight: 800; margin: 0; letter-spacing: -0.02em; }
+  .subtitle { color: var(--muted); font-size: 0.85rem; margin-top: 0.15rem; }
+
+  .month-switch {
+    display: flex; align-items: center; gap: 0.5rem;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 999px; padding: 0.3rem 0.4rem;
+    box-shadow: var(--shadow);
+  }
+  .month-switch button {
+    width: 26px; height: 26px; border-radius: 999px; border: none;
+    background: transparent; cursor: pointer; font-size: 1rem;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--ink);
+  }
+  .month-switch button:hover { background: var(--track); }
+  .month-switch span { font-size: 0.8rem; font-weight: 600; min-width: 108px; text-align: center; }
+
+  .summary-card {
+    background: linear-gradient(160deg, #14211C, #0E1613);
+    color: #fff; border-radius: 24px; padding: 1.5rem;
+    display: grid; grid-template-columns: 1fr auto; gap: 1.5rem;
+    align-items: center; box-shadow: var(--shadow); margin-bottom: 1.5rem;
+  }
+  .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem 1.5rem; }
+  .stat-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: rgba(255,255,255,0.55); margin-bottom: 0.2rem; }
+  .stat-value { font-size: 1.15rem; font-weight: 600; }
+  .stat-value.mint { color: #4FE3B0; }
+  .stat-value.coral { color: #FF9184; }
+
+  .dial-wrap { position: relative; width: 96px; height: 96px; flex-shrink: 0; }
+  .dial-wrap svg { transform: rotate(-90deg); }
+  .dial-center {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+  }
+  .dial-center .pct { font-size: 1.05rem; font-weight: 700; }
+  .dial-center .lbl { font-size: 0.6rem; color: rgba(255,255,255,0.55); text-transform: uppercase; letter-spacing: 0.05em; }
+
+  section { margin-bottom: 1.75rem; }
+  .section-title { font-size: 1rem; font-weight: 700; margin: 0 0 0.75rem; letter-spacing: -0.01em; }
+
+  .cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+  @media (max-width: 480px) { .cat-grid { grid-template-columns: 1fr; } }
+  .cat-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 0.9rem 1rem; box-shadow: var(--shadow); position: relative;
+  }
+  .cat-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
+  .cat-name { display: flex; align-items: center; gap: 0.5rem; font-weight: 600; font-size: 0.9rem; }
+  .cat-emoji { font-size: 1.05rem; }
+  .cat-edit {
+    border: none; background: none; color: var(--muted); font-size: 0.72rem;
+    cursor: pointer; text-decoration: underline; text-decoration-style: dotted;
+  }
+  .cat-bar-track { height: 6px; border-radius: 999px; background: var(--track); overflow: hidden; margin-bottom: 0.4rem; }
+  .cat-bar-fill { height: 100%; border-radius: 999px; transition: width 0.4s ease; }
+  .cat-figures { font-size: 0.75rem; color: var(--muted); }
+  .cat-figures.over { color: var(--coral); font-weight: 600; }
+  .limit-input {
+    width: 100%; padding: 0.35rem 0.5rem; border-radius: 8px; border: 1px solid var(--border);
+    font-family: 'IBM Plex Mono', monospace; font-size: 0.85rem; margin-top: -0.1rem;
+  }
+
+  form.entry-form {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 1.25rem; box-shadow: var(--shadow);
+  }
+  .field { display: flex; flex-direction: column; gap: 0.35rem; }
+  .field label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 600; }
+  .field input, .field select {
+    border: 1px solid var(--border); border-radius: 10px; padding: 0.6rem 0.7rem;
+    font-size: 0.9rem; font-family: 'Inter', sans-serif; background: #FCFCFB;
+  }
+  .field input:focus, .field select:focus, .limit-input:focus {
+    outline: none; border-color: var(--mint); box-shadow: 0 0 0 3px rgba(0,179,126,0.15);
+  }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.75rem; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem; margin-bottom: 1rem; }
+  @media (max-width: 480px) { .row2, .row3 { grid-template-columns: 1fr; } }
+
+  .segmented { display: flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; height: 40px; }
+  .segmented button {
+    flex: 1; border: none; background: var(--surface); cursor: pointer; font-size: 0.85rem;
+    font-family: 'Inter', sans-serif; font-weight: 500; color: var(--ink);
+  }
+  .segmented button.active.expense { background: var(--ink); color: #fff; }
+  .segmented button.active.income { background: var(--mint); color: #fff; }
+
+  .submit-btn {
+    border: none; border-radius: 10px; padding: 0.7rem 1.4rem; font-weight: 700;
+    font-size: 0.9rem; cursor: pointer; color: #fff;
+    background: linear-gradient(135deg, var(--mint), var(--mint-dark));
+    box-shadow: 0 6px 16px rgba(0,179,126,0.28);
+  }
+  .submit-btn:hover { filter: brightness(1.05); }
+  .form-error { color: var(--coral); font-size: 0.8rem; margin-bottom: 0.75rem; }
+
+  .tx-list { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+  .tx-empty { padding: 2rem 1rem; text-align: center; color: var(--muted); font-size: 0.85rem; }
+  .tx-row {
+    display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .tx-row:last-child { border-bottom: none; }
+  .tx-icon {
+    width: 34px; height: 34px; border-radius: 999px; background: var(--track);
+    display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0;
+  }
+  .tx-main { flex: 1; min-width: 0; }
+  .tx-desc { font-size: 0.88rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tx-meta { font-size: 0.72rem; color: var(--muted); margin-top: 0.1rem; }
+  .tx-amount { font-size: 0.88rem; font-weight: 600; white-space: nowrap; }
+  .tx-amount.neg { color: var(--coral); }
+  .tx-amount.pos { color: var(--mint-dark); }
+  .tx-del {
+    border: none; background: none; color: var(--muted); cursor: pointer; font-size: 1.1rem;
+    width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; border-radius: 6px;
+  }
+  .tx-del:hover { background: var(--track); color: var(--coral); }
+
+  .footnote { text-align: center; font-size: 0.72rem; color: var(--muted); margin-top: 1.5rem; }
+
+  .install-banner {
+    display: none; align-items: center; justify-content: space-between; gap: 0.75rem;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 0.75rem 1rem; margin-bottom: 1.25rem; box-shadow: var(--shadow);
+  }
+  .install-banner.show { display: flex; }
+  .install-banner span { font-size: 0.82rem; }
+  .install-banner button {
+    border: none; background: var(--ink); color: #fff; padding: 0.4rem 0.8rem;
+    border-radius: 8px; font-size: 0.78rem; font-weight: 600; cursor: pointer; flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="white" stroke-width="2.4"/><path d="M12 4a8 8 0 0 1 6.5 12.6" stroke="#FF6B5B" stroke-width="2.4" stroke-linecap="round"/></svg>
+      </div>
+      <div>
+        <h1 class="title display">Ledger</h1>
+        <div class="subtitle">what comes in, what goes out</div>
+      </div>
+    </div>
+    <div class="month-switch mono">
+      <button id="prevMonth">‹</button>
+      <span id="monthLabel"></span>
+      <button id="nextMonth">›</button>
+    </div>
+  </header>
+
+  <div class="install-banner" id="installBanner">
+    <span>Install Ledger for quick access, right from your home screen.</span>
+    <button id="installBtn">Install</button>
+  </div>
+
+  <div class="summary-card">
+    <div class="stat-grid mono">
+      <div>
+        <div class="stat-label">Income</div>
+        <div class="stat-value mint" id="statIncome">$0.00</div>
+      </div>
+      <div>
+        <div class="stat-label">Spent</div>
+        <div class="stat-value coral" id="statSpent">$0.00</div>
+      </div>
+      <div>
+        <div class="stat-label">Budget</div>
+        <div class="stat-value" id="statBudget">$0.00</div>
+      </div>
+      <div>
+        <div class="stat-label">Net</div>
+        <div class="stat-value" id="statNet">$0.00</div>
+      </div>
+    </div>
+    <div class="dial-wrap">
+      <svg width="96" height="96" viewBox="0 0 96 96">
+        <circle cx="48" cy="48" r="40" stroke="rgba(255,255,255,0.12)" stroke-width="10" fill="none"/>
+        <circle id="dialArc" cx="48" cy="48" r="40" stroke="#4FE3B0" stroke-width="10" fill="none"
+          stroke-linecap="round" stroke-dasharray="251.2" stroke-dashoffset="251.2"/>
+      </svg>
+      <div class="dial-center">
+        <div class="pct mono" id="dialPct">0%</div>
+        <div class="lbl">of budget</div>
+      </div>
+    </div>
+  </div>
+
+  <section>
+    <h2 class="section-title display">Categories</h2>
+    <div class="cat-grid" id="catGrid"></div>
+  </section>
+
+  <section>
+    <h2 class="section-title display">Add an entry</h2>
+    <form class="entry-form" id="entryForm">
+      <div class="row2">
+        <div class="field">
+          <label>Description</label>
+          <input type="text" id="fDesc" placeholder="Coffee, rent, freelance payment…" />
+        </div>
+        <div class="field">
+          <label>Date</label>
+          <input type="date" id="fDate" class="mono" />
+        </div>
+      </div>
+      <div class="row3">
+        <div class="field">
+          <label>Type</label>
+          <div class="segmented">
+            <button type="button" id="typeExpense" class="active expense">Expense</button>
+            <button type="button" id="typeIncome" class="income">Income</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Category</label>
+          <select id="fCategory">
+            <option>Food</option>
+            <option>Transport</option>
+            <option>Housing</option>
+            <option>Fun</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Amount</label>
+          <input type="number" id="fAmount" class="mono" min="0" step="0.01" placeholder="0.00" />
+        </div>
+      </div>
+      <div class="form-error" id="formError"></div>
+      <button type="submit" class="submit-btn">Add to ledger</button>
+    </form>
+  </section>
+
+  <section>
+    <h2 class="section-title display">Entries this month</h2>
+    <div class="tx-list" id="txList"></div>
+  </section>
+
+  <div class="footnote">entries are saved automatically on this device</div>
+</div>
+
+<script src="app.js"></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
+  let deferredPrompt;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    document.getElementById('installBanner').classList.add('show');
+  });
+  document.getElementById('installBtn').addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    document.getElementById('installBanner').classList.remove('show');
+  });
+</script>
+</body>
+</html>
